@@ -1,16 +1,35 @@
+import { Runtime } from 'aws-cdk-lib/aws-lambda';
+import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
 import * as cdk from 'aws-cdk-lib/core';
 import type { Construct } from 'constructs';
-// import * as sqs from 'aws-cdk-lib/aws-sqs';
+import * as path from 'node:path';
 
-export class CdkStack extends cdk.Stack {
+const LAMBDA_AZ_METADATA_DIR = path.join(__dirname, '../../lambda-az-metadata');
+
+export class LambdaAvailabilityZoneMetadataStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props?: cdk.StackProps) {
     super(scope, id, props);
 
-    // The code that defines your stack goes here
+    const powertoolsFn = new NodejsFunction(this, 'AzMetadataPowertools', {
+      entry: path.join(LAMBDA_AZ_METADATA_DIR, 'handler-powertools.ts'),
+      handler: 'handler',
+      runtime: Runtime.NODEJS_22_X,
+      timeout: cdk.Duration.seconds(10),
+    });
 
-    // example resource
-    // const queue = new sqs.Queue(this, 'CdkQueue', {
-    //   visibilityTimeout: cdk.Duration.seconds(300)
-    // });
+    const directFn = new NodejsFunction(this, 'AzMetadataDirect', {
+      entry: path.join(LAMBDA_AZ_METADATA_DIR, 'handler-direct.ts'),
+      handler: 'handler',
+      runtime: Runtime.NODEJS_22_X,
+      timeout: cdk.Duration.seconds(10),
+    });
+
+    new cdk.CfnOutput(this, 'AzMetadataPowertoolsFunctionArn', {
+      value: powertoolsFn.functionArn,
+    });
+
+    new cdk.CfnOutput(this, 'AzMetadataDirectFunctionArn', {
+      value: directFn.functionArn,
+    });
   }
 }
